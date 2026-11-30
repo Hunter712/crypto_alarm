@@ -33,8 +33,8 @@ INTERVAL = 60  # Check every 60 seconds
 
 # Dictionary mapping trading pairs to their individual alert thresholds (%)
 COINS: dict[str, float] = {
-    "BTCUSDT": 2.0,
-    "ETHUSDT": 2.0,
+    "BTCUSDT": 5.0,
+    "ETHUSDT": 5.0,
     "GRAMUSDT": 5.0,
     "NEARUSDT": 5.0,
     "ATOMUSDT": 5.0,
@@ -127,8 +127,9 @@ def main() -> None:
         if not prices:
             continue
 
-        alerts: list[str] = []
+        triggered: set[str] = set()
         updates: dict[str, float] = {}
+        lines: list[str] = []
 
         for sym, price in prices.items():
             if sym not in COINS:
@@ -142,10 +143,14 @@ def main() -> None:
             diff = (price - old) / old * 100
             if abs(diff) >= COINS[sym]:
                 icon = "📈" if diff > 0 else "📉"
-                alerts.append(f"{icon} <b>{sym}</b>: <b>{diff:+.2f}%</b> ({format_price(old)} → {format_price(price)})")
+                lines.append(f"{icon} <b>{sym}</b>: <b>{diff:+.2f}%</b> ({format_price(old)} → {format_price(price)})")
+                triggered.add(sym)
                 updates[sym] = price
+            else:
+                icon = "📈" if diff > 0 else ("📉" if diff < 0 else "➡️")
+                lines.append(f"{icon} {sym}: {diff:+.2f}% ({format_price(old)} → {format_price(price)})")
 
-        if alerts and not notify("🚨 <b>Market Alert</b>\n\n" + "\n".join(alerts)):
+        if triggered and not notify("🚨 <b>Market Alert</b>\n\n" + "\n".join(lines)):
             continue
 
         if updates:
