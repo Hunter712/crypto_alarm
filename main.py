@@ -127,9 +127,8 @@ def main() -> None:
         if not prices:
             continue
 
-        triggered: set[str] = set()
+        alerts: list[str] = []
         updates: dict[str, float] = {}
-        lines: list[str] = []
 
         for sym, price in prices.items():
             if sym not in COINS:
@@ -143,14 +142,10 @@ def main() -> None:
             diff = (price - old) / old * 100
             if abs(diff) >= COINS[sym]:
                 icon = "📈" if diff > 0 else "📉"
-                lines.append(f"{icon} <b>{sym}</b>: <b>{diff:+.2f}%</b> ({format_price(old)} → {format_price(price)})")
-                triggered.add(sym)
+                alerts.append(f"{icon} <b>{sym}</b>: <b>{diff:+.2f}%</b> ({format_price(old)} → {format_price(price)})")
                 updates[sym] = price
-            else:
-                icon = "📈" if diff > 0 else ("📉" if diff < 0 else "➡️")
-                lines.append(f"{icon} {sym}: {diff:+.2f}% ({format_price(old)} → {format_price(price)})")
 
-        if triggered and not notify("🚨 <b>Market Alert</b>\n\n" + "\n".join(lines)):
+        if alerts and not notify("🚨 <b>Market Alert</b>\n\n" + "\n".join(alerts)):
             continue
 
         if updates:
