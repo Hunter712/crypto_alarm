@@ -8,7 +8,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 ENV_FILE = Path(__file__).with_name(".env")
-STATE_FILE = Path(__file__).with_name("state.json")
+STATE_FILE = Path(__file__).with_name("data") / "state.json"
 
 
 def load_env(path: Path = ENV_FILE) -> None:
@@ -90,6 +90,7 @@ def notify(text: str) -> bool:
 
 def save_base(base: dict[str, float]) -> None:
     # Write to a temp file first, then atomically replace state.json to prevent corruption on power loss
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
     tmp = STATE_FILE.with_suffix(".tmp")
     tmp.write_text(json.dumps(base, indent=2), encoding="utf-8")
     tmp.replace(STATE_FILE)
