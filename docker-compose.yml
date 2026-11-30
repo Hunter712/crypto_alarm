@@ -1,0 +1,9 @@
+services:
+  crypto-alarm:
+    build: .
+    container_name: crypto_alarm
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
