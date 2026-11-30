@@ -127,25 +127,34 @@ def main() -> None:
         if not prices:
             continue
 
-        alerts: list[str] = []
+        triggered = False
         updates: dict[str, float] = {}
+        lines: list[str] = []
 
-        for sym, price in prices.items():
-            if sym not in COINS:
+        for sym, threshold in COINS.items():
+            price = prices.get(sym)
+            old = base.get(sym)
+
+            if price is None:
+                if old:
+                    lines.append(f"• {sym}: {format_price(old)} (±{threshold}%)")
                 continue
 
-            old = base.get(sym)
             if not old:
                 updates[sym] = price
+                lines.append(f"• {sym}: {format_price(price)} (±{threshold}%)")
                 continue
 
             diff = (price - old) / old * 100
-            if abs(diff) >= COINS[sym]:
+            if abs(diff) >= threshold:
                 icon = "📈" if diff > 0 else "📉"
-                alerts.append(f"{icon} <b>{sym}</b>: <b>{diff:+.2f}%</b> ({format_price(old)} → {format_price(price)})")
+                lines.append(f"{icon} <b>{sym}</b>: <b>{diff:+.2f}%</b> ({format_price(old)} → {format_price(price)})")
                 updates[sym] = price
+                triggered = True
+            else:
+                lines.append(f"• {sym}: {format_price(old)} (±{threshold}%)")
 
-        if alerts and not notify("🚨 <b>Market Alert</b>\n\n" + "\n".join(alerts)):
+        if triggered and not notify("🚨 <b>Market Alert</b>\n\n" + "\n".join(lines)):
             continue
 
         if updates:
